@@ -29,7 +29,7 @@ dependencies = [
     "pillow==13.0.0",
     "requests==2.34.2",
     "selenium==4.48.0",
-    "types-requests==2.33.0.20260906",
+    "types-requests==2.33.0.20261030",
 ]
 
 [project.urls]
