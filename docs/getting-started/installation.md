@@ -1,10 +1,11 @@
 ---
 title: How to Install
-description: Learn how to install Browserist using PyPI or Homebrew package managers. Quick installation guide and step-by-step instructions.
+description: Learn how to install Browserist using PyPI, uv, or Homebrew package managers. Quick installation guide and step-by-step instructions.
 tags:
     - Installation
     - Selenium
     - PyPI
+    - uv
     - Homebrew
 ---
 
@@ -13,6 +14,7 @@ tags:
 In order to run Browserist successfully, you need to have the following installed:
 
 * [Python 3.11 or higher](https://www.python.org)
+* Linux, macOS, or Windows operating system
 * [Relevant browser and driver](recommended-drivers.md)
 
 !!! info
@@ -21,7 +23,7 @@ In order to run Browserist successfully, you need to have the following installe
     Optional browsers: [Firefox](install-browsers-and-drivers/firefox.md), Safari, Internet Explorer.
 
 ## Using Package Managers
-Assuming that Python is installed already, you can install Browserist with either of the following package managers: PyPI or Homebrew.
+Assuming that Python is installed already, you can install Browserist with any of the following package managers: PyPI, uv, or Homebrew.
 
 ### PyPI
 For [PyPI](https://pypi.org/project/browserist/), execute this command in the terminal:
@@ -34,6 +36,25 @@ Keep the package up to date with this command:
 
 ```shell title=""
 pip install --upgrade browserist
+```
+
+### uv
+If you use the [uv](https://docs.astral.sh/uv/) package and project manager, execute this command in the terminal to add Browserist as a dependency to your project:
+
+```shell title=""
+uv add browserist
+```
+
+Keep the package up to date with this command:
+
+```shell title=""
+uv sync --upgrade-package browserist
+```
+
+Alternatively, install Browserist directly into the current virtual environment without updating the project's dependencies:
+
+```shell title=""
+uv pip install browserist
 ```
 
 ### Homebrew
