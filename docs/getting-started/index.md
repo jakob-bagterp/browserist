@@ -7,6 +7,7 @@ tags:
     - Installation
     - Chrome
     - PyPI
+    - uv
 ---
 
 # Get Started in 3 Easy Steps 🚀
@@ -15,9 +16,28 @@ Ready to try the easy way to do web scraping and browser automation with Python?
 ## 1. Install Browserist Package
 Assuming that [Python](https://www.python.org/) is already installed, execute this command in the terminal to install the Browserist package:
 
-```shell title=""
-pip install browserist
-```
+=== "pip"
+
+    ```shell title=""
+    pip install browserist
+    ```
+
+=== "uv"
+
+    ```shell title=""
+    uv add browserist
+    ```
+
+=== "brew"
+
+    Homebrew is available for macOS and Linux.
+
+    ```shell title=""
+    brew tap jakob-bagterp/browserist
+    brew install browserist
+    ```
+
+Find more details in the [installation guide](installation.md).
 
 ## 2. Install Browser Driver
 Assuming that [Chrome](https://www.google.com/chrome/) is already installed, you also need a driver that automates the browser. Google provides a guide on how to [install and download the ChromeDriver for Chrome](https://developer.chrome.com/docs/chromedriver/).
