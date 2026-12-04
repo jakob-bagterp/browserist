@@ -30,15 +30,6 @@ Assuming that [Python](https://www.python.org/) is already installed, execute th
     uv add browserist
     ```
 
-=== "brew"
-
-    Homebrew is available for macOS and Linux.
-
-    ```shell title=""
-    brew tap jakob-bagterp/browserist
-    brew install browserist
-    ```
-
 Find more details in the [installation guide](installation.md).
 
 ## 2. Install Browser Driver
