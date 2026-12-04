@@ -29,6 +29,12 @@ Ready to try? With [PyPI](https://pypi.org/project/browserist/):
 pip install browserist
 ```
 
+Or with [uv](https://docs.astral.sh/uv/), in a uv project:
+
+```shell
+uv add browserist
+```
+
 Or with [Homebrew](https://brew.sh):
 
 ```shell

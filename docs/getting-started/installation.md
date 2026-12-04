@@ -1,6 +1,6 @@
 ---
 title: How to Install
-description: Learn how to install Browserist using PyPI, uv, or Homebrew package managers. Quick installation guide and step-by-step instructions.
+description: Learn how to install Browserist using pip, uv, or Homebrew. Quick installation guide and step-by-step instructions.
 tags:
     - Installation
     - Selenium
@@ -11,7 +11,7 @@ tags:
 
 # How to Install Browserist
 ## Prerequisites
-In order to run Browserist successfully, you need to have the following installed:
+To run Browserist, you need:
 
 * [Python 3.11 or higher](https://www.python.org)
 * Linux, macOS, or Windows operating system
@@ -23,7 +23,7 @@ In order to run Browserist successfully, you need to have the following installe
     Optional browsers: [Firefox](install-browsers-and-drivers/firefox.md), Safari, Internet Explorer.
 
 ## Using Package Managers
-Assuming that Python is installed already, you can install Browserist with any of the following package managers: PyPI, uv, or Homebrew.
+Assuming that Python is installed already, you can install Browserist with any of the following package managers: pip, uv, or Homebrew.
 
 ### PyPI
 For [PyPI](https://pypi.org/project/browserist/), execute this command in the terminal:
@@ -39,10 +39,16 @@ pip install --upgrade browserist
 ```
 
 ### uv
-If you use the [uv](https://docs.astral.sh/uv/) package and project manager, execute this command in the terminal to add Browserist as a dependency to your project:
+If you use the [uv](https://docs.astral.sh/uv/) package and project manager, execute this command in the terminal to add Browserist as a dependency to your project. This requires a uv project. If you don't have one yet, create it with `uv init` first:
 
 ```shell title=""
 uv add browserist
+```
+
+Then run your scripts in the project environment:
+
+```shell title=""
+uv run python script.py
 ```
 
 Keep the package up to date with this command:
@@ -63,6 +69,12 @@ If you already have installed the [Homebrew](https://brew.sh) package manager fo
 ```shell title=""
 brew tap jakob-bagterp/browserist
 brew install browserist
+```
+
+Homebrew installs Browserist for its own Python 3.11, so run your scripts with `python3.11`:
+
+```shell title=""
+python3.11 script.py
 ```
 
 Use the same commands to keep the package up to date with Homebrew.
