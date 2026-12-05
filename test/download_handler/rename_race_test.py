@@ -23,7 +23,7 @@ def run_with_temporary_file_changed_after_listing(
 ) -> tuple[DownloadHandler, str]:
     """Create a temporary download file, and call `change_temporary_file(temporary_file_path, download_dir)` just after the download directory is listed while the `DownloadHandler` looks for the final file. Returns the download handler and the temporary file name.
 
-    `temporary_file_predicts_final_file` covers both code paths: Chrome predicts the final file from the temporary file, whereas Edge and Firefox don't."""
+    `temporary_file_predicts_final_file` covers both code paths: Chrome predicts the final file from the temporary file, whereas Edge and Firefox don't. Any browser can take the path without prediction, but only browsers that support prediction can take the path with it, so the test is skipped otherwise."""
 
     download_dir = directory.create_and_get_temporary_download_dir(tmpdir)
     browser_settings = BrowserSettings(headless=True, download_dir=download_dir, check_connection=False)
@@ -33,6 +33,8 @@ def run_with_temporary_file_changed_after_listing(
     with Browser(browser_settings) as browser:
         browser = reset_to_not_timed_out(browser)
         download_handler = get_download_handler(browser, [], uses_temporary_file=True)
+        if temporary_file_predicts_final_file and not download_handler._temporary_file_predicts_final_file:
+            pytest.skip(f"The temporary file of {browser_settings.type} doesn't predict the final file.")
         monkeypatch.setattr(
             type(download_handler),
             "_temporary_file_predicts_final_file",
