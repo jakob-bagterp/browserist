@@ -160,6 +160,15 @@ class DownloadHandler(ABC):
                     return True
             return False
 
+        def is_temporary_file_or_renamed_since_listed(file_name: str) -> bool:
+            """The browser may rename the temporary file to the final file just after the download directory is listed, and so a temporary file candidate may no longer exist when checked."""
+
+            if self._is_temporary_file(file_name):
+                return True
+            return file_name.endswith(self._temporary_file_extension) and not file_exists(
+                self._as_download_dir_path(file_name)
+            )
+
         if quick_exit_is_possibly_and_final_file_is_already_downloaded():
             return self._final_file
 
@@ -167,7 +176,7 @@ class DownloadHandler(ABC):
         if file_candidate is None:
             self._final_file = None
             return self._final_file
-        if self._is_temporary_file(
+        if is_temporary_file_or_renamed_since_listed(
             file_candidate
         ):  # In esoteric cases where the temporary file has passed through earlier checks, the final file candidate may be a temporary file.
             if self._temporary_file_predicts_final_file and self._temporary_file is not None:
