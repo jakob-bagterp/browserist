@@ -188,8 +188,8 @@ class DownloadHandler(ABC):
                 )
                 file_candidate = get_final_file_candidate()
                 if file_candidate is None:
-                    self._final_file = None
-                    return self._final_file
+                    # The temporary file is gone without a final file to replace it, e.g. if the download was cancelled. Keep the temporary file as the candidate, so that waiting for it times out instead of returning an empty path.
+                    file_candidate = temporary_file
         self._final_file = self._as_download_dir_path(file_candidate)
         return self._final_file
 
