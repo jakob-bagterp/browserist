@@ -59,3 +59,32 @@ def test_download_handler_continues_when_no_new_file_is_created(
     download_dir = create_download_dir_with_existing_file(tmpdir)
     download_handler = get_download_handler(handler_type, download_dir, [EXISTING_FILE_NAME], TimeoutStrategy.CONTINUE)
     assert download_handler.await_and_get_final_file() == Path("")
+
+
+@pytest.mark.parametrize(
+    "handler_type, temporary_file_name",
+    [(ChromeDownloadHandler, "file.zip.crdownload"), (EdgeDownloadHandler, "Unconfirmed 123456.crdownload")],
+)
+def test_download_handler_ignores_temporary_file_of_earlier_download(
+    handler_type: type[DownloadHandler], temporary_file_name: str, tmpdir: Path
+) -> None:
+    """Test that the temporary file of an earlier, stalled download doesn't interfere with a new download."""
+
+    download_dir = create_download_dir_with_existing_file(tmpdir)
+    existing_temporary_file_name = f"{EXISTING_FILE_NAME}.crdownload"
+    file.create(download_dir / existing_temporary_file_name)
+    file.create(download_dir / temporary_file_name)
+
+    def finish_download() -> None:
+        time.sleep(0.6)
+        (download_dir / temporary_file_name).rename(download_dir / FINAL_FILE_NAME)
+
+    thread = Thread(target=finish_download)
+    thread.start()
+    try:
+        final_file = get_download_handler(
+            handler_type, download_dir, [EXISTING_FILE_NAME, existing_temporary_file_name]
+        ).await_and_get_final_file()
+    finally:
+        thread.join()
+    assert final_file == download_dir / FINAL_FILE_NAME

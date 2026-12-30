@@ -1,8 +1,8 @@
+import math
 import time
 
 from ..... import helper, helper_download
 from .....constant import interval
-from .....helper_iteration.retry import calculate_number_of_retries
 from .....model.browser.base.driver import BrowserDriver
 
 
@@ -12,10 +12,9 @@ def wait_until_download_file_size_does_not_increase(
     file_path = helper_download.get_file_path(browser_driver, file_name)
 
     def reset_retries() -> int:
-        """Unless the timeout is bypassed, there must be at least one retry to be able to measure whether the file size increases."""
+        """Round up, so that the file is never considered idle before the timeout has passed."""
 
-        number_of_retries = calculate_number_of_retries(idle_download_timeout, interval.MEDIUM)
-        return max(number_of_retries, 1) if idle_download_timeout > 0 else 0
+        return math.ceil(idle_download_timeout / interval.MEDIUM)
 
     def get_file_size() -> int | None:
         """The browser may rename or remove the file at any time, in which case the size is `None`."""

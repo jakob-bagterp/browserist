@@ -92,3 +92,37 @@ def test_download_handler_does_not_time_out_while_download_is_active(
     finally:
         thread.join()
     assert final_file == download_dir / FINAL_FILE_NAME
+
+
+def test_download_handler_times_out_when_download_stalls_with_very_short_timeout(tmpdir: Path) -> None:
+    download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
+    file.create(download_dir / TEMPORARY_FILE_NAME_EDGE)
+    with pytest.raises(RetryTimeoutException):
+        get_download_handler(
+            EdgeDownloadHandler, download_dir, [], idle_download_timeout=0.1
+        ).await_and_get_final_file()
+
+
+def test_download_handler_does_not_shorten_idle_download_timeout(tmpdir: Path) -> None:
+    """Test that the file may be idle for almost the entire timeout before the file size increases again."""
+
+    download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
+    temporary_file_path = download_dir / TEMPORARY_FILE_NAME_EDGE
+    file.create(temporary_file_path)
+
+    def download_slowly() -> None:
+        for _ in range(5):
+            time.sleep(0.7)
+            with open(temporary_file_path, "a") as temporary_file:
+                temporary_file.write("Lorem ipsum")
+        temporary_file_path.rename(download_dir / FINAL_FILE_NAME)
+
+    thread = Thread(target=download_slowly)
+    thread.start()
+    try:
+        final_file = get_download_handler(
+            EdgeDownloadHandler, download_dir, [], idle_download_timeout=0.9
+        ).await_and_get_final_file()
+    finally:
+        thread.join()
+    assert final_file == download_dir / FINAL_FILE_NAME
