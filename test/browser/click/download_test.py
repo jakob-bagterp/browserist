@@ -9,7 +9,6 @@ from _mock_data.url import internal_url
 from _mock_data.xpath.download_page import DONWLOAD_BUTTON_XPATH
 
 from browserist import Browser, BrowserSettings
-from browserist.constant import idle_timeout
 
 
 @pytest.mark.parametrize(
@@ -27,10 +26,10 @@ def test_click_download(await_download: bool, expected_file_name: str, tmpdir: P
             DONWLOAD_BUTTON_XPATH,
             await_download=await_download,
             expected_file_name=expected_file_name,
-            idle_download_timeout=idle_timeout.LONG,
+            idle_download_timeout=download_page.DOWNLOAD_TIMEOUT,
         )
         if not await_download:
-            browser.wait.until.download_file.exists(download_page.EXPECTED_FILE_NAME)
+            browser.wait.until.download_file.exists(download_page.EXPECTED_FILE_NAME, download_page.DOWNLOAD_TIMEOUT)
         file_path = os.path.join(download_dir, download_page.EXPECTED_FILE_NAME)
         assert os.path.exists(file_path) is True
         assert os.path.isfile(file_path) is True
