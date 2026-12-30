@@ -47,11 +47,12 @@ def get_all_from_directory(path: FilePath, file_extension: str | None = None) ->
         return [file for file in files_and_folders if is_file(path, file)]
 
 
-def get_size(file_path: FilePath, suppress_file_not_found_error: bool = False) -> int:  # type: ignore
-    """Get size of file in bytes."""
+def get_size(file_path: FilePath, suppress_file_not_found_error: bool = False) -> int | None:
+    """Get size of file in bytes. If file not found errors are suppressed, `None` is returned when the file doesn't exist."""
 
     if suppress_file_not_found_error:
         with suppress(FileNotFoundError):
             return os.path.getsize(file_path)
+        return None
     else:
         return os.path.getsize(file_path)

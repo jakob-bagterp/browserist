@@ -6,6 +6,7 @@ from pathlib import Path
 from ... import helper_iteration
 from ...browser.wait.until.download_file.exists import wait_until_download_file_exists
 from ...browser.wait.until.download_file.size_does_not_increase import wait_until_download_file_size_does_not_increase
+from ...constant import interval
 from ...exception.download import DownloadHandlerMultipleFinalFilesError, DownloadHandlerMultipleTemporaryFilesError
 from ...helper.directory import get_entries as get_directory_entries
 from ...helper.file import exists as file_exists
@@ -93,22 +94,20 @@ class DownloadHandler(ABC):
 
         return FilePath(os.path.join(self._download_dir, file_name))
 
-    def _has_no_new_files_in_download_directory(self, download_dir_entries: list[str]) -> bool:
-        number_of_current_download_dir_entries = len(download_dir_entries)
-        number_of_download_dir_entries_before_download = len(self._download_dir_entries_before_download)
-        return number_of_current_download_dir_entries <= number_of_download_dir_entries_before_download
+    def _get_new_download_dir_entries(self) -> list[str]:
+        """Get the files in the download directory that didn't exist before the download."""
+
+        return [
+            file
+            for file in get_directory_entries(self._download_dir)
+            if file not in self._download_dir_entries_before_download
+        ]
 
     def _await_no_preliminary_temporary_file(self) -> None:
         """If the browser uses preliminary temporary files transiently before a temporary file is created, wait until any preliminary files has evaporated."""
 
         def has_any_new_preliminary_temporary_files() -> bool:
-            download_dir_entries = get_directory_entries(self._download_dir)
-            if self._has_no_new_files_in_download_directory(download_dir_entries):
-                return False
-            download_dir_entries_difference = [
-                file for file in download_dir_entries if file not in self._download_dir_entries_before_download
-            ]
-            return any(self._is_preliminary_temporary_file(file) for file in download_dir_entries_difference)
+            return any(self._is_preliminary_temporary_file(file) for file in self._get_new_download_dir_entries())
 
         helper_iteration.retry.until_condition_is_false(
             self._browser_driver,
@@ -139,14 +138,8 @@ class DownloadHandler(ABC):
     def _attempt_to_get_final_file(self) -> FilePath | None:
         """Attempt to get the file name of the current download."""
 
-        def get_final_file_candidates() -> list[str]:
-            current_download_dir_entries = get_directory_entries(self._download_dir)
-            return [
-                file for file in current_download_dir_entries if file not in self._download_dir_entries_before_download
-            ]
-
         def get_final_file_candidate() -> str | None:
-            file_candidates = get_final_file_candidates()
+            file_candidates = self._get_new_download_dir_entries()
             match len(file_candidates):
                 case 0:
                     return None
@@ -190,6 +183,14 @@ class DownloadHandler(ABC):
                 wait_until_download_file_size_does_not_increase(
                     self._browser_driver, temporary_file, self._idle_download_timeout
                 )
+                # If the temporary file is still there, the download is stalled and must time out instead of being returned as finished. As the idle time has already passed, a single retry is enough.
+                helper_iteration.retry.until_condition_is_false(
+                    self._browser_driver,
+                    temporary_file,
+                    func=self._is_temporary_file,
+                    timeout=min(self._idle_download_timeout, interval.DEFAULT),
+                    func_uses_browser_driver=False,
+                )
                 file_candidate = get_final_file_candidate()
                 if file_candidate is None:
                     # The temporary file is gone without a final file to replace it, e.g. if the download was cancelled. Keep the temporary file as the candidate, so that waiting for it times out instead of returning an empty path.
@@ -198,22 +199,14 @@ class DownloadHandler(ABC):
         return self._final_file
 
     def _await_files_in_download_dir(self) -> None:
-        """Ensure that the browser has a short moment to do file operations on the disk."""
+        """Ensure that the browser has a short moment to do file operations on the disk. Files that existed before the download are ignored."""
 
-        def has_files_in_download_dir(number_of_download_dir_entries_before_download: int) -> bool:
-            """Watch for changes in the download directory, for instance until 0 files change to 1 file."""
+        def has_new_files_in_download_dir() -> bool:
+            return len(self._get_new_download_dir_entries()) > 0
 
-            if number_of_download_dir_entries_before_download == 0:
-                download_dir_entries = get_directory_entries(self._download_dir)
-                return len(download_dir_entries) > number_of_download_dir_entries_before_download
-            else:
-                return True
-
-        number_of_download_dir_entries_before_download = len(get_directory_entries(self._download_dir))
         helper_iteration.retry.until_condition_is_true(
             self._browser_driver,
-            number_of_download_dir_entries_before_download,
-            func=has_files_in_download_dir,
+            func=has_new_files_in_download_dir,
             timeout=self._idle_download_timeout,
             func_uses_browser_driver=False,
         )
