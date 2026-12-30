@@ -27,8 +27,10 @@ def test_download_handler_returns_own_file_when_other_downloads_start(
     download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
     file.create(download_dir / TEMPORARY_FILE_NAME_CHROME)
 
+    download_handler = get_download_handler(ChromeDownloadHandler, download_dir, [])
+
     def start_other_downloads_and_finish_own() -> None:
-        time.sleep(0.2)
+        time.sleep(0.3)
         (download_dir / TEMPORARY_FILE_NAME_CHROME).rename(download_dir / FINAL_FILE_NAME)
         for i in range(number_of_other_downloads):
             file.create(download_dir / f"{i}_{OTHER_FILE_NAME}.crdownload")
@@ -36,7 +38,7 @@ def test_download_handler_returns_own_file_when_other_downloads_start(
     thread = Thread(target=start_other_downloads_and_finish_own)
     thread.start()
     try:
-        final_file = get_download_handler(ChromeDownloadHandler, download_dir, []).await_and_get_final_file()
+        final_file = download_handler.await_and_get_final_file()
     finally:
         thread.join()
     assert final_file == download_dir / FINAL_FILE_NAME

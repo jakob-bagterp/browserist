@@ -96,6 +96,12 @@ class DownloadHandler(ABC):
 
         raise NotImplementedError  # pragma: no cover
 
+    @property
+    def _retry_timeout(self) -> float:
+        """The idle timeout, but long enough for at least one retry. Otherwise, very short timeouts would never time out. If the timeout is bypassed, it stays zero."""
+
+        return max(self._idle_download_timeout, interval.DEFAULT) if self._idle_download_timeout > 0 else 0
+
     def _as_download_dir_path(self, file_name: str) -> FilePath:
         """Get the path of a given file in the download directory."""
 
@@ -119,7 +125,7 @@ class DownloadHandler(ABC):
         helper_iteration.retry.until_condition_is_false(
             self._browser_driver,
             func=has_any_new_preliminary_temporary_files,
-            timeout=self._idle_download_timeout,
+            timeout=self._retry_timeout,
             func_uses_browser_driver=False,
         )
 
@@ -213,7 +219,7 @@ class DownloadHandler(ABC):
                 file_candidate = self._get_temporary_file_without_extension()
             else:
                 temporary_file = file_candidate
-                self._await_temporary_file()
+                self._await_temporary_file()  # Is only needed again if the temporary file appeared after the earlier check, or if a stalled download continues.
                 file_candidate = get_final_file_candidate()
                 if file_candidate is None:
                     # The temporary file is gone without a final file to replace it, e.g. if the download was cancelled. Keep the temporary file as the candidate, so that waiting for it times out instead of returning an empty path.
@@ -230,7 +236,7 @@ class DownloadHandler(ABC):
         helper_iteration.retry.until_condition_is_true(
             self._browser_driver,
             func=has_new_files_in_download_dir,
-            timeout=max(self._idle_download_timeout, interval.DEFAULT) if self._idle_download_timeout > 0 else 0,
+            timeout=self._retry_timeout,
             func_uses_browser_driver=False,
         )
 
@@ -244,16 +250,19 @@ class DownloadHandler(ABC):
                 and self._attempt_to_get_temporary_file() is not None
             )
 
-        def quick_exit_is_possibly_with_confirmed_final_file_and_then_await_download(expected_file_name: str) -> bool:
+        def await_expected_file_is_finished() -> bool:
+            wait_until_download_file_size_does_not_increase(
+                self._browser_driver, expected_file_name, self._idle_download_timeout
+            )
+            if is_placeholder_of_unfinished_download():
+                self._await_temporary_file()
+            return file_exists(expected_file_path)
+
+        def quick_exit_is_possibly_with_confirmed_final_file_and_then_await_download() -> bool:
             """If it's a small, fast download, the temporary file may only be short-lived, or maybe the final file is already ready, and so let's check for the final file first for quick return."""
 
             if file_exists(expected_file_path):
-                wait_until_download_file_size_does_not_increase(
-                    self._browser_driver, expected_file_name, self._idle_download_timeout
-                )
-                if is_placeholder_of_unfinished_download():
-                    self._await_temporary_file()
-                return file_exists(expected_file_path)
+                return await_expected_file_is_finished()
             else:
                 return False
 
@@ -263,40 +272,32 @@ class DownloadHandler(ABC):
                 wait_until_download_file_size_does_not_increase(
                     self._browser_driver, expected_temporary_file_name, self._idle_download_timeout
                 )
-                wait_until_download_file_size_does_not_increase(
-                    self._browser_driver, expected_file_name, self._idle_download_timeout
-                )
-                return True if file_exists(expected_file_path) else False
+                return await_expected_file_is_finished()
             else:
                 return False
 
-        def temporary_file_is_found_then_await_download_of_final_file(expected_file_name: str) -> bool:
+        def temporary_file_is_found_then_await_download_of_final_file() -> bool:
             if not self._temporary_file_predicts_final_file:
                 if self._attempt_to_get_temporary_file() and self._temporary_file is not None:
                     wait_until_download_file_size_does_not_increase(
                         self._browser_driver, self._temporary_file.name, self._idle_download_timeout
                     )
-                wait_until_download_file_size_does_not_increase(
-                    self._browser_driver, expected_file_name, self._idle_download_timeout
-                )
-                return True if file_exists(expected_file_path) else False
+                return await_expected_file_is_finished()
             else:
                 return False
 
         self._await_files_in_download_dir()
         expected_file_path = self._as_download_dir_path(expected_file_name)
-        if quick_exit_is_possibly_with_confirmed_final_file_and_then_await_download(expected_file_name):
+        if quick_exit_is_possibly_with_confirmed_final_file_and_then_await_download():
             return
         # If no quick exit is possible, let's fall back to checking for the temporary and final files.
         self._await_no_preliminary_temporary_file()
         if temporary_file_yields_final_file_then_await_download(expected_file_name):
             return
-        elif temporary_file_is_found_then_await_download_of_final_file(expected_file_name):
+        elif temporary_file_is_found_then_await_download_of_final_file():
             return
-        wait_until_download_file_exists(self._browser_driver, expected_file_name, self._idle_download_timeout)
-        wait_until_download_file_size_does_not_increase(
-            self._browser_driver, expected_file_name, self._idle_download_timeout
-        )
+        wait_until_download_file_exists(self._browser_driver, expected_file_name, self._retry_timeout)
+        await_expected_file_is_finished()
 
     def await_and_get_final_file(self) -> Path:
         """Await the download to finish and return the file path."""

@@ -79,3 +79,32 @@ def test_download_handler_returns_empty_file(tmpdir: Path) -> None:
     download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
     (download_dir / FINAL_FILE_NAME).touch()
     assert get_final_file(download_dir, None, TimeoutStrategy.STOP) == download_dir / FINAL_FILE_NAME
+
+
+@pytest.mark.parametrize("expected_file_name", [None, FINAL_FILE_NAME])
+def test_download_handler_awaits_firefox_download_when_placeholder_is_created_late(
+    expected_file_name: str | None, tmpdir: Path
+) -> None:
+    """Test that the placeholder isn't taken for the finished download, even if Firefox creates it after the temporary file is found."""
+
+    download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
+    file.create(download_dir / TEMPORARY_FILE_NAME)
+
+    def download_slowly() -> None:
+        time.sleep(0.3)
+        temporary_file_path = (download_dir / TEMPORARY_FILE_NAME).rename(download_dir / RENAMED_TEMPORARY_FILE_NAME)
+        (download_dir / FINAL_FILE_NAME).touch()
+        for _ in range(12):
+            time.sleep(0.2)
+            with open(temporary_file_path, "a") as temporary_file:
+                temporary_file.write("Lorem ipsum")
+        temporary_file_path.replace(download_dir / FINAL_FILE_NAME)
+
+    thread = Thread(target=download_slowly)
+    thread.start()
+    try:
+        final_file = get_final_file(download_dir, expected_file_name, TimeoutStrategy.STOP)
+        assert final_file == download_dir / FINAL_FILE_NAME
+        assert final_file.stat().st_size > 0
+    finally:
+        thread.join()

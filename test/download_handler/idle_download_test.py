@@ -126,3 +126,21 @@ def test_download_handler_does_not_shorten_idle_download_timeout(tmpdir: Path) -
     finally:
         thread.join()
     assert final_file == download_dir / FINAL_FILE_NAME
+
+
+def test_download_handler_times_out_when_expected_file_is_missing_with_very_short_timeout(tmpdir: Path) -> None:
+    download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
+    file.create(download_dir / "other.zip")
+    with pytest.raises(RetryTimeoutException):
+        get_download_handler(EdgeDownloadHandler, download_dir, [], idle_download_timeout=0.1).wait_for_expected_file(
+            FINAL_FILE_NAME
+        )
+
+
+def test_download_handler_times_out_when_preliminary_file_stays_with_very_short_timeout(tmpdir: Path) -> None:
+    download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
+    file.create(download_dir / ".com.microsoft.edgemac.1a2b3c")
+    with pytest.raises(RetryTimeoutException):
+        get_download_handler(
+            EdgeDownloadHandler, download_dir, [], idle_download_timeout=0.1
+        ).await_and_get_final_file()
