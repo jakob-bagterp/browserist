@@ -1,4 +1,5 @@
 import os
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 
@@ -10,6 +11,9 @@ from ...helper.directory import get_entries as get_directory_entries
 from ...helper.file import exists as file_exists
 from ..browser.base.driver import BrowserDriver
 from ..type.path import FilePath
+
+# Chromium browsers on Windows name the preliminary temporary file with a GUID, for example `3f2504e0-4f89-41d3-9a0c-0305e82c3301.tmp`.
+PRELIMINARY_TEMPORARY_FILE_PATTERN = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.tmp", re.IGNORECASE)
 
 
 class DownloadHandler(ABC):
