@@ -8,24 +8,44 @@ from ..get.size import get_viewport_size
 
 MAX_ATTEMPTS = 2
 POLL_INTERVAL_SECONDS = 0.05
+SETTLE_SECONDS = 0.2
 
 
-def is_viewport_size_reached(browser_driver: BrowserDriver, width: int, height: int) -> bool:
-    """The browser may resize the page shortly after the window, and so an immediate check could return the previous viewport size. Therefore, wait briefly for the viewport to get the expected size."""
+def await_and_get_viewport_size(
+    browser_driver: BrowserDriver, expected_size: tuple[int, int], previous_size: tuple[int, int], is_resized: bool
+) -> tuple[int, int]:
+    """The browser may resize the page shortly after the window, and so an immediate check could return the previous viewport size. Therefore, wait until the viewport gets the expected size, or until it has settled on another size, for example if the browser has a minimum width. If the window is resized, an unchanged viewport is not considered settled before the timeout."""
 
-    stop_time = time.monotonic() + timeout.VERY_SHORT
-    while get_viewport_size(browser_driver) != (width, height):
-        if time.monotonic() >= stop_time:
-            return False
+    start_time = settled_since = time.monotonic()
+    size = get_viewport_size(browser_driver)
+    while size != expected_size:
+        now = time.monotonic()
+        is_awaiting_resize = is_resized and size == previous_size
+        if now - start_time >= timeout.SHORT or (not is_awaiting_resize and now - settled_since >= SETTLE_SECONDS):
+            break
         time.sleep(POLL_INTERVAL_SECONDS)
-    return True
+        new_size = get_viewport_size(browser_driver)
+        if new_size != size:
+            size, settled_since = new_size, time.monotonic()
+    return size
 
 
 def set_viewport_size(browser_driver: BrowserDriver, width: int, height: int) -> None:
+    window_size = get_window_size(browser_driver)
+    viewport_size = get_viewport_size(browser_driver)
+    requested_size: tuple[int, int] | None = None
+
     # The outer window is usually larger than the inner viewport, so add the current difference to the window size. The 2nd attempt is for when the difference changes with the size.
     for _ in range(MAX_ATTEMPTS):
-        window_width, window_height = get_window_size(browser_driver)
-        viewport_width, viewport_height = get_viewport_size(browser_driver)
-        set_window_size(browser_driver, width + window_width - viewport_width, height + window_height - viewport_height)
-        if is_viewport_size_reached(browser_driver, width, height):
-            return
+        adjusted_size = (width + window_size[0] - viewport_size[0], height + window_size[1] - viewport_size[1])
+        if adjusted_size == requested_size:
+            return  # The browser doesn't support the size, so don't repeat the same request.
+        requested_size = adjusted_size
+        set_window_size(browser_driver, *requested_size)
+
+        previous_window_size, previous_viewport_size = window_size, viewport_size
+        window_size = get_window_size(browser_driver)
+        is_resized = window_size != previous_window_size
+        viewport_size = await_and_get_viewport_size(browser_driver, (width, height), previous_viewport_size, is_resized)
+        if viewport_size == (width, height) or (is_resized and viewport_size == previous_viewport_size):
+            return  # If the viewport is still unchanged, the difference is unknown, and a 2nd attempt would be a wrong adjustment.

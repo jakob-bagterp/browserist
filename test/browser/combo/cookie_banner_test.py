@@ -1,5 +1,6 @@
 import time
 from contextlib import nullcontext as expectation_of_no_exceptions_raised
+from copy import deepcopy
 
 import pytest
 from _config.combo.cookie_banner import (
@@ -61,6 +62,9 @@ def test_combo_cookie_banner_has_loaded_wait_seconds(
 
     with expectation_of_no_exceptions_raised():
         browser = reset_to_not_timed_out(browser_default_headless_disable_images)
+        # Use a copy without the other wait, which would otherwise count towards the measured time:
+        cookie_banner_settings = deepcopy(cookie_banner_settings)
+        cookie_banner_settings.has_disappeared_wait_seconds = 0
         # Compare with the wait itself. The time of the other steps varies with the load, so the difference between two runs isn't reliable:
         for has_loaded_wait_seconds in (1, 2):
             assert (
@@ -87,6 +91,9 @@ def test_combo_cookie_banner_has_disappeared_wait_seconds(
 
     with expectation_of_no_exceptions_raised():
         browser = reset_to_not_timed_out(browser_default_headless_disable_images)
+        # Use a copy without the other wait, which would otherwise count towards the measured time:
+        cookie_banner_settings = deepcopy(cookie_banner_settings)
+        cookie_banner_settings.has_loaded_wait_seconds = 0
         # Compare with the wait itself. The time of the other steps varies with the load, so the difference between two runs isn't reliable:
         for has_disappeared_wait_seconds in (1, 2):
             assert (
