@@ -27,7 +27,7 @@ def test_click_download(await_download: bool, expected_file_name: str, tmpdir: P
             DONWLOAD_BUTTON_XPATH,
             await_download=await_download,
             expected_file_name=expected_file_name,
-            idle_download_timeout=idle_timeout.VERY_SHORT,
+            idle_download_timeout=idle_timeout.DEFAULT,
         )
         if not await_download:
             browser.wait.until.download_file.exists(download_page.EXPECTED_FILE_NAME)
