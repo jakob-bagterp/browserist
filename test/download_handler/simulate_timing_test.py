@@ -91,7 +91,7 @@ def test_simulate_file_download_in_timed_stage_scenarios_for_download_handler(
 
     download_dir = directory.create_and_get_temporary_download_dir(tmpdir)
     # The idle timeout must be longer than any stage of the simulated download, as the file size doesn't increase meanwhile:
-    download_handler = get_download_handler(handler_type, download_dir, idle_timeout.SHORT)
+    download_handler = get_download_handler(handler_type, download_dir, idle_download_timeout=idle_timeout.SHORT)
     simulate_file_download_thread = SimulateFileDownloadInStagesThread(
         download_dir,
         preliminary_temporary_file_name,

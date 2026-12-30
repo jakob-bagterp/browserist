@@ -39,7 +39,7 @@ def test_download_handler_recognises_preliminary_temporary_file(
 ) -> None:
     download_dir = directory.create_and_get_temporary_download_dir(tmpdir)
     file.create(Path(download_dir) / file_name)
-    download_handler = get_download_handler(handler_type, download_dir, idle_timeout.DEFAULT)
+    download_handler = get_download_handler(handler_type, download_dir, idle_download_timeout=idle_timeout.DEFAULT)
     assert download_handler._is_preliminary_temporary_file(file_name) is expected
 
 
@@ -67,6 +67,8 @@ def test_download_handler_waits_for_preliminary_temporary_file(
 
     thread = Thread(target=finish_download)
     thread.start()
-    final_file = get_download_handler(handler_type, str(download_dir), idle_timeout.DEFAULT).await_and_get_final_file()
+    final_file = get_download_handler(
+        handler_type, str(download_dir), idle_download_timeout=idle_timeout.DEFAULT
+    ).await_and_get_final_file()
     thread.join()
     assert final_file == download_dir / FINAL_FILE_NAME
