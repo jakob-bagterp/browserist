@@ -1,5 +1,5 @@
 from ... import helper
-from .handler import DownloadHandler
+from .handler import PRELIMINARY_TEMPORARY_FILE_PATTERN, DownloadHandler
 
 
 class EdgeDownloadHandler(DownloadHandler):
@@ -16,7 +16,12 @@ class EdgeDownloadHandler(DownloadHandler):
         return ".crdownload"
 
     def _is_preliminary_temporary_file(self, file_name: str) -> bool:
-        return False  # Not supported by Edge.
+        """When Edge starts a download, it may create a transient preliminary temporary file that evaporates quickly until a temporary file is created. For example, `.com.microsoft.edgemac.1a2b3c` on macOS, or a GUID with the `.tmp` extension on Windows."""
+
+        return (
+            file_name.lower().startswith(".com.microsoft.edge")
+            or PRELIMINARY_TEMPORARY_FILE_PATTERN.fullmatch(file_name) is not None
+        ) and helper.file.is_file(self._download_dir, file_name)
 
     def _is_temporary_file(self, file_name: str) -> bool:
         """When Edge starts a download, it uses `.crdownload` as extension for temporary files.
