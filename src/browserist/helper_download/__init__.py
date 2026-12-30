@@ -35,4 +35,4 @@ def remove_file_extension(file_name: str, file_extension: str) -> str:
         For example `file.txt`.
     """
 
-    return file_name.rstrip(file_extension)
+    return file_name.removesuffix(file_extension)
