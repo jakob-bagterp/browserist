@@ -67,4 +67,5 @@ jobs:
           EXPECTED_PYTHON_VERSION: ${{ matrix.python-version }}
           PYTEST_XDIST_WORKERS: ${{ (matrix.os == 'windows-latest' || matrix.os == 'macos-latest') && '0' || '3' }}
         run: tox
-        timeout-minutes: 120
+        # A job takes up to 20 minutes. If a test hangs on Windows, the browser processes may keep the step running after pytest has stopped:
+        timeout-minutes: 40
