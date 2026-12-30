@@ -57,6 +57,8 @@ jobs:
         run: |
           echo "CHROME_BIN=${{ steps.setup-chrome.outputs.chrome-path }}" >> $GITHUB_ENV
           echo "CHROME_PATH=${{ steps.setup-chrome.outputs.chrome-path }}" >> $GITHUB_ENV
+          # Selenium Manager may otherwise download the latest Chrome, which doesn't match the pinned ChromeDriver:
+          echo "SE_CHROME_PATH=${{ steps.setup-chrome.outputs.chrome-path }}" >> $GITHUB_ENV
           sudo ln -sf "${{ steps.setup-chrome.outputs.chrome-path }}" "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
       - name: Run tests with Tox
