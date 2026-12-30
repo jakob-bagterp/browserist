@@ -1,37 +1,21 @@
-import contextlib
 from contextlib import nullcontext as does_not_raise
 from typing import Any
 
 import pytest
-from _fixture.internet_connection import NetworkDisabler
-from selenium.common.exceptions import WebDriverException
-from urllib3.exceptions import ProtocolError
 
-from browserist import Browser, BrowserSettings
-from browserist.helper import operating_system
-
-BROWSER_SETTINGS_WITH_CHECK_CONNECTION = BrowserSettings(headless=True, disable_images=True, check_connection=True)
-
-BROWSER_SETTINGS_WITHOUT_CHECK_CONNECTION = BrowserSettings(headless=True, disable_images=True, check_connection=False)
+from browserist import Browser, BrowserSettings, helper
 
 
-@pytest.mark.skipif(
-    operating_system.is_windows() or operating_system.is_macos(),
-    reason="Skipped as this test is unstable on Windows and macOS.",
-)
 @pytest.mark.parametrize(
-    "browser_settings, expectation",
-    [
-        (BROWSER_SETTINGS_WITH_CHECK_CONNECTION, pytest.raises(ConnectionError)),
-        (BROWSER_SETTINGS_WITHOUT_CHECK_CONNECTION, does_not_raise()),
-    ],
+    "check_connection, expectation", [(True, pytest.raises(ConnectionError)), (False, does_not_raise())]
 )
 def test_check_connection_exception_handling_without_internet(
-    browser_settings: BrowserSettings, expectation: Any
+    check_connection: bool, expectation: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with NetworkDisabler():
-        with contextlib.suppress(
-            ProtocolError, OSError, WebDriverException
-        ):  # Now that we have disabled the network in the socket, we need to ignore ProtocolError when making connection requests.
-            with expectation:
-                _ = Browser(browser_settings) is not None
+    """The connection check pings servers from separate processes, where a disabled network in this process has no effect, and Selenium needs the network to reach the browser driver. Therefore, only the result of the connection check is replaced."""
+
+    monkeypatch.setattr(helper.internet, "has_connection", lambda: False)
+    browser_settings = BrowserSettings(headless=True, disable_images=True, check_connection=check_connection)
+    with expectation:
+        with Browser(browser_settings) as browser:
+            assert browser is not None
