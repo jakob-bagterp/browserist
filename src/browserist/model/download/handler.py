@@ -66,6 +66,12 @@ class DownloadHandler(ABC):
 
         raise NotImplementedError  # pragma: no cover
 
+    @property
+    def _uses_placeholder_file(self) -> bool:
+        """While downloading, some browsers keep an empty placeholder with the name of the final file next to the temporary file, and may also rename the temporary file. This applies to Firefox."""
+
+        return False
+
     @abstractmethod
     def _is_preliminary_temporary_file(self, file_name: str) -> bool:
         """Some browsers may use transient preliminary download files, for example `.com.google.Chrome.1a2b3c` for Chrome, that evaporates quickly until a temporary file is created. Check whether a file name appears to be a preliminary temporary file for the specific browser."""
@@ -154,18 +160,19 @@ class DownloadHandler(ABC):
             )
             if self._is_temporary_file(temporary_file.name):
                 break  # The download is stalled, but the timeout strategy is to continue.
-            # Otherwise, check again as some browsers, e.g. Firefox, may rename the temporary file during the download.
+            if not self._uses_placeholder_file:
+                break  # The temporary file isn't renamed during the download, so any other temporary file belongs to another download.
         self._temporary_file = last_temporary_file  # Is needed later to predict the final file.
 
     def _attempt_to_get_final_file(self) -> FilePath | None:
         """Attempt to get the file name of the current download."""
 
         def get_final_file_candidate() -> str | None:
-            new_entries = self._get_new_download_dir_entries()
-            # Firefox has a placeholder with the name of the final file next to the temporary file, and so any other file is preferred over temporary files.
-            file_candidates = [
-                file for file in new_entries if not file.endswith(self._temporary_file_extension)
-            ] or new_entries
+            file_candidates = self._get_new_download_dir_entries()
+            if self._uses_placeholder_file:  # Prefer the placeholder over the temporary file.
+                file_candidates = [
+                    file for file in file_candidates if not file.endswith(self._temporary_file_extension)
+                ] or file_candidates
             match len(file_candidates):
                 case 0:
                     return None
@@ -223,7 +230,7 @@ class DownloadHandler(ABC):
         helper_iteration.retry.until_condition_is_true(
             self._browser_driver,
             func=has_new_files_in_download_dir,
-            timeout=self._idle_download_timeout,
+            timeout=max(self._idle_download_timeout, interval.DEFAULT) if self._idle_download_timeout > 0 else 0,
             func_uses_browser_driver=False,
         )
 
@@ -231,10 +238,9 @@ class DownloadHandler(ABC):
         """Wait for the expected file to be downloaded. If not found, an exception is raised."""
 
         def is_placeholder_of_unfinished_download() -> bool:
-            """While downloading, Firefox keeps an empty placeholder with the name of the final file next to the temporary file."""
-
             return (
-                get_file_size(expected_file_path, suppress_file_not_found_error=True) == 0
+                self._uses_placeholder_file
+                and get_file_size(expected_file_path, suppress_file_not_found_error=True) == 0
                 and self._attempt_to_get_temporary_file() is not None
             )
 
@@ -247,7 +253,7 @@ class DownloadHandler(ABC):
                 )
                 if is_placeholder_of_unfinished_download():
                     self._await_temporary_file()
-                return True
+                return file_exists(expected_file_path)
             else:
                 return False
 
@@ -295,14 +301,19 @@ class DownloadHandler(ABC):
     def await_and_get_final_file(self) -> Path:
         """Await the download to finish and return the file path."""
 
+        def await_temporary_files_and_attempt_to_get_final_file() -> None:
+            self._temporary_file = None
+            self._await_no_preliminary_temporary_file()
+            self._await_temporary_file()
+            self._attempt_to_get_final_file()
+
         self._await_files_in_download_dir()
         has_download_started = len(self._get_new_download_dir_entries()) > 0
-        self._await_no_preliminary_temporary_file()
-        self._await_temporary_file()
-        if self._attempt_to_get_final_file() is None and has_download_started:
+        await_temporary_files_and_attempt_to_get_final_file()
+        if self._final_file is None and has_download_started:
             # The files are gone without a final file to replace them, e.g. if the download was cancelled. Wait for a new file, so that it times out instead of returning an empty path.
             self._await_files_in_download_dir()
-            self._attempt_to_get_final_file()
+            await_temporary_files_and_attempt_to_get_final_file()
         if self._final_file is not None:
             self.wait_for_expected_file(self._final_file)
         return self._final_file.path if self._final_file is not None else Path("")
