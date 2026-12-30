@@ -34,18 +34,6 @@ def get_text(
     return text
 
 
-def retry_iteration(
-    browser_driver: BrowserDriver, retries_left: int, wait_interval_seconds: float, func: DriverGetBoolCallable
-) -> int:
-    time.sleep(wait_interval_seconds)
-    retries_left -= 1
-    if retries_left == 0:
-        browser_driver.settings = set_is_timed_out(browser_driver.settings)
-        if not should_continue(browser_driver.settings):
-            raise RetryTimeoutException(func)
-    return retries_left
-
-
 def until_condition_is_true_or_false(
     browser_driver: BrowserDriver,
     *args: Any,
@@ -55,13 +43,20 @@ def until_condition_is_true_or_false(
     condition: bool,
     func_uses_browser_driver: bool,
 ) -> None:
+    def is_condition_met() -> bool:
+        result = func(browser_driver, *args) if func_uses_browser_driver else func(*args)
+        return result is condition
+
     retries_left = calculate_number_of_retries(timeout, wait_interval_seconds)
-    if func_uses_browser_driver:
-        while func(browser_driver, *args) is not condition and retries_left > 0:
-            retries_left = retry_iteration(browser_driver, retries_left, wait_interval_seconds, func)
-    else:
-        while func(*args) is not condition and retries_left > 0:
-            retries_left = retry_iteration(browser_driver, retries_left, wait_interval_seconds, func)
+    is_met = is_condition_met()
+    while not is_met and retries_left > 0:
+        time.sleep(wait_interval_seconds)
+        retries_left -= 1
+        is_met = is_condition_met()  # Also check after the last wait, before it's considered a timeout.
+        if not is_met and retries_left == 0:
+            browser_driver.settings = set_is_timed_out(browser_driver.settings)
+            if not should_continue(browser_driver.settings):
+                raise RetryTimeoutException(func)
 
 
 def until_condition_is_true(

@@ -35,6 +35,7 @@ def get_without_browser(
     download_dir: Path,
     download_dir_entries_before_download: list[str],
     timeout_strategy: TimeoutStrategy = TimeoutStrategy.STOP,
+    idle_download_timeout: float = idle_timeout.VERY_SHORT,
 ) -> DownloadHandler:
     """Get a download handler of any type without starting a browser."""
 
@@ -45,4 +46,4 @@ def get_without_browser(
         check_connection=False,
     )
     browser_driver = cast(Any, SimpleNamespace(settings=browser_settings))
-    return handler_type(browser_driver, download_dir_entries_before_download, idle_timeout.VERY_SHORT)
+    return handler_type(browser_driver, download_dir_entries_before_download, idle_download_timeout)

@@ -58,6 +58,7 @@ def test_download_handler_continues_when_download_stalls(
     assert download_handler._browser_driver.settings.timeout._is_timed_out is True
 
 
+@pytest.mark.parametrize("idle_download_timeout", [0.4, 0.75, 1])
 @pytest.mark.parametrize(
     "handler_type, temporary_file_name",
     [
@@ -67,7 +68,7 @@ def test_download_handler_continues_when_download_stalls(
     ],
 )
 def test_download_handler_does_not_time_out_while_download_is_active(
-    handler_type: type[DownloadHandler], temporary_file_name: str, tmpdir: Path
+    handler_type: type[DownloadHandler], temporary_file_name: str, idle_download_timeout: float, tmpdir: Path
 ) -> None:
     """Test that a download may take much longer than the idle download timeout as long as the file size increases."""
 
@@ -85,7 +86,9 @@ def test_download_handler_does_not_time_out_while_download_is_active(
     thread = Thread(target=download_slowly)
     thread.start()
     try:
-        final_file = get_download_handler(handler_type, download_dir, []).await_and_get_final_file()
+        final_file = get_download_handler(
+            handler_type, download_dir, [], idle_download_timeout=idle_download_timeout
+        ).await_and_get_final_file()
     finally:
         thread.join()
     assert final_file == download_dir / FINAL_FILE_NAME
