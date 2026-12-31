@@ -13,6 +13,7 @@ from browserist.model.download.chrome import ChromeDownloadHandler
 from browserist.model.download.edge import EdgeDownloadHandler
 from browserist.model.download.firefox import FirefoxDownloadHandler
 from browserist.model.download.handler import DownloadHandler
+from browserist.model.type.path import FilePath
 
 TEMPORARY_FILES = [
     (ChromeDownloadHandler, "file.zip.crdownload"),
@@ -54,6 +55,32 @@ def test_download_handler_continues_when_download_is_cancelled(
         handler_type, temporary_file_name, TimeoutStrategy.CONTINUE, tmpdir
     )
     assert final_file == Path("")
+
+
+@pytest.mark.parametrize("handler_type, temporary_file_name", TEMPORARY_FILES)
+def test_download_handler_does_not_return_file_of_other_download_created_during_last_retry(
+    handler_type: type[DownloadHandler], temporary_file_name: str, tmpdir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Test that a file isn't returned if it's created just after the check that finds no final file of the cancelled download."""
+
+    download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
+    file.create(download_dir / temporary_file_name)
+    attempt_to_get_final_file = DownloadHandler._attempt_to_get_final_file
+
+    def attempt_to_get_final_file_and_then_create_other_file(download_handler: DownloadHandler) -> FilePath | None:
+        final_file = attempt_to_get_final_file(download_handler)
+        file.create(download_dir / "other.zip")
+        return final_file
+
+    def cancel_download(download_handler: DownloadHandler) -> None:
+        (download_dir / temporary_file_name).unlink()
+
+    monkeypatch.setattr(handler_type, "_await_temporary_file", cancel_download)
+    monkeypatch.setattr(
+        handler_type, "_attempt_to_get_final_file", attempt_to_get_final_file_and_then_create_other_file
+    )
+    with pytest.raises(RetryTimeoutException):
+        get_download_handler(handler_type, download_dir, []).await_and_get_final_file()
 
 
 def test_download_handler_times_out_when_expected_firefox_download_is_cancelled(tmpdir: Path) -> None:
