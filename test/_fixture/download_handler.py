@@ -32,12 +32,12 @@ def get(
 
 def get_without_browser(
     handler_type: type[DownloadHandler],
-    download_dir: Path,
-    download_dir_entries_before_download: list[str],
+    download_dir: str | Path,
+    download_dir_entries_before_download: list[str] | None = None,
     timeout_strategy: TimeoutStrategy = TimeoutStrategy.STOP,
     idle_download_timeout: float = idle_timeout.VERY_SHORT,
 ) -> DownloadHandler:
-    """Get a download handler of any type without starting a browser."""
+    """Get the download handler of any browser type without starting a browser, as the handler only uses the settings of the browser driver."""
 
     browser_settings = BrowserSettings(
         headless=True,
@@ -46,4 +46,4 @@ def get_without_browser(
         check_connection=False,
     )
     browser_driver = cast(Any, SimpleNamespace(settings=browser_settings))
-    return handler_type(browser_driver, download_dir_entries_before_download, idle_download_timeout)
+    return handler_type(browser_driver, download_dir_entries_before_download or [], idle_download_timeout)

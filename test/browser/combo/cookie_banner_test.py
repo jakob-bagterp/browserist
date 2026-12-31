@@ -1,7 +1,7 @@
 import time
 from contextlib import nullcontext as expectation_of_no_exceptions_raised
+from copy import deepcopy
 
-import _helper
 import pytest
 from _config.combo.cookie_banner import (
     COOKIE_BANNER_SETTINGS_WITH_IFRAME,
@@ -15,7 +15,6 @@ from _helper.timeout import reset_to_not_timed_out
 from _mock_data.url import internal_url
 
 from browserist import Browser, CookieBannerSettings
-from browserist.helper import operating_system
 
 
 @pytest.mark.parametrize(
@@ -63,17 +62,17 @@ def test_combo_cookie_banner_has_loaded_wait_seconds(
 
     with expectation_of_no_exceptions_raised():
         browser = reset_to_not_timed_out(browser_default_headless_disable_images)
-        has_loaded_wait_seconds_a = 1
-        has_loaded_wait_seconds_b = has_loaded_wait_seconds_a + 1
-        time_measured_a = accept_cookie_banner_and_get_time(browser, cookie_banner_settings, has_loaded_wait_seconds_a)
-        time_measured_b = accept_cookie_banner_and_get_time(browser, cookie_banner_settings, has_loaded_wait_seconds_b)
-        assert time_measured_a < time_measured_b
-        time_difference_a_b = has_loaded_wait_seconds_b - has_loaded_wait_seconds_a
-        time_difference_measured_a_b = time_measured_b - time_measured_a
-        assert time_difference_measured_a_b >= _helper.tolerance.deduct(time_difference_a_b, 30)
+        # Use a copy without the other wait, which would otherwise count towards the measured time:
+        cookie_banner_settings = deepcopy(cookie_banner_settings)
+        cookie_banner_settings.has_disappeared_wait_seconds = 0
+        # Compare with the wait itself. The time of the other steps varies with the load, so the difference between two runs isn't reliable:
+        for has_loaded_wait_seconds in (1, 2):
+            assert (
+                accept_cookie_banner_and_get_time(browser, cookie_banner_settings, has_loaded_wait_seconds)
+                >= has_loaded_wait_seconds
+            )
 
 
-@pytest.mark.skipif(operating_system.is_windows(), reason="Skipped as this test is unstable on Windows.")
 @pytest.mark.parametrize(
     "cookie_banner_settings", [(COOKIE_BANNER_SETTINGS_WITH_IFRAME), (COOKIE_BANNER_SETTINGS_WITHOUT_IFRAME)]
 )
@@ -92,18 +91,15 @@ def test_combo_cookie_banner_has_disappeared_wait_seconds(
 
     with expectation_of_no_exceptions_raised():
         browser = reset_to_not_timed_out(browser_default_headless_disable_images)
-        has_disappeared_wait_seconds_a = 1
-        has_disappeared_wait_seconds_b = has_disappeared_wait_seconds_a + 1
-        time_measured_a = accept_cookie_banner_and_get_time(
-            browser, cookie_banner_settings, has_disappeared_wait_seconds_a
-        )
-        time_measured_b = accept_cookie_banner_and_get_time(
-            browser, cookie_banner_settings, has_disappeared_wait_seconds_b
-        )
-        assert time_measured_a < time_measured_b
-        time_difference_a_b = has_disappeared_wait_seconds_b - has_disappeared_wait_seconds_a
-        time_difference_measured_a_b = time_measured_b - time_measured_a
-        assert time_difference_measured_a_b >= _helper.tolerance.deduct(time_difference_a_b, 30)
+        # Use a copy without the other wait, which would otherwise count towards the measured time:
+        cookie_banner_settings = deepcopy(cookie_banner_settings)
+        cookie_banner_settings.has_loaded_wait_seconds = 0
+        # Compare with the wait itself. The time of the other steps varies with the load, so the difference between two runs isn't reliable:
+        for has_disappeared_wait_seconds in (1, 2):
+            assert (
+                accept_cookie_banner_and_get_time(browser, cookie_banner_settings, has_disappeared_wait_seconds)
+                >= has_disappeared_wait_seconds
+            )
 
 
 @pytest.mark.parametrize(
