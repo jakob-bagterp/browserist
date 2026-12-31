@@ -78,43 +78,35 @@ def test_download_handler_times_out_when_expected_firefox_download_is_cancelled(
         thread.join()
 
 
-@pytest.mark.parametrize(
-    "handler_type, temporary_file_name, new_file_names",
-    [
-        (ChromeDownloadHandler, "file.zip.crdownload", [".com.google.Chrome.1a2b3c", "file (1).zip.crdownload"]),
-        (
-            EdgeDownloadHandler,
-            "Unconfirmed 1.crdownload",
-            [".com.microsoft.edgemac.1a2b3c", "Unconfirmed 2.crdownload"],
-        ),
-    ],
-)
-def test_download_handler_gets_final_file_when_cancelled_download_is_retried(
-    handler_type: type[DownloadHandler], temporary_file_name: str, new_file_names: list[str], tmpdir: Path
+@pytest.mark.parametrize("timeout_strategy", [TimeoutStrategy.STOP, TimeoutStrategy.CONTINUE])
+@pytest.mark.parametrize("handler_type, temporary_file_name", TEMPORARY_FILES)
+def test_download_handler_does_not_return_file_of_other_download_when_download_is_cancelled(
+    handler_type: type[DownloadHandler], temporary_file_name: str, timeout_strategy: TimeoutStrategy, tmpdir: Path
 ) -> None:
+    """Test that a cancelled download isn't replaced by another download that starts shortly after in the same directory."""
+
     download_dir = Path(directory.create_and_get_temporary_download_dir(tmpdir))
     file.create(download_dir / temporary_file_name)
-    final_file_path = download_dir / "file (1).zip"
+    download_handler = get_download_handler(
+        handler_type, download_dir, [], timeout_strategy, idle_download_timeout=idle_timeout.SHORT
+    )
 
-    def cancel_and_retry_download() -> None:
+    def cancel_download_and_finish_other_download() -> None:
         time.sleep(0.2)
         (download_dir / temporary_file_name).unlink()
-        time.sleep(0.8)
-        file_path = download_dir / new_file_names[0]
-        file.create(file_path)
-        for new_file_path in [download_dir / new_file_names[1], final_file_path]:
-            time.sleep(0.4)
-            file_path = file_path.rename(new_file_path)
+        time.sleep(1.2)
+        file.create(download_dir / "other.zip")
 
-    thread = Thread(target=cancel_and_retry_download)
+    thread = Thread(target=cancel_download_and_finish_other_download)
     thread.start()
     try:
-        final_file = get_download_handler(
-            handler_type, download_dir, [], idle_download_timeout=idle_timeout.SHORT
-        ).await_and_get_final_file()
+        if timeout_strategy is TimeoutStrategy.STOP:
+            with pytest.raises(RetryTimeoutException):
+                download_handler.await_and_get_final_file()
+        else:
+            assert download_handler.await_and_get_final_file() == Path("")
     finally:
         thread.join()
-    assert final_file == final_file_path
 
 
 @pytest.mark.parametrize("handler_type", [ChromeDownloadHandler, EdgeDownloadHandler])

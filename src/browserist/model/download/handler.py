@@ -302,19 +302,19 @@ class DownloadHandler(ABC):
     def await_and_get_final_file(self) -> Path:
         """Await the download to finish and return the file path."""
 
-        def await_temporary_files_and_attempt_to_get_final_file() -> None:
-            self._temporary_file = None
-            self._await_no_preliminary_temporary_file()
-            self._await_temporary_file()
-            self._attempt_to_get_final_file()
+        def has_final_file() -> bool:
+            return self._attempt_to_get_final_file() is not None
 
         self._await_files_in_download_dir()
-        has_download_started = len(self._get_new_download_dir_entries()) > 0
-        await_temporary_files_and_attempt_to_get_final_file()
-        if self._final_file is None and has_download_started:
-            # The files are gone without a final file to replace them, e.g. if the download was cancelled. Wait for a new file, so that it times out instead of returning an empty path.
-            self._await_files_in_download_dir()
-            await_temporary_files_and_attempt_to_get_final_file()
+        self._await_no_preliminary_temporary_file()
+        self._await_temporary_file()
+        # If there is no final file, e.g. if the download was cancelled, it must time out instead of returning an empty path. A single retry is enough, and any file that appears later belongs to another download.
+        helper_iteration.retry.until_condition_is_true(
+            self._browser_driver,
+            func=has_final_file,
+            timeout=interval.DEFAULT if self._idle_download_timeout > 0 else 0,
+            func_uses_browser_driver=False,
+        )
         if self._final_file is not None:
             self.wait_for_expected_file(self._final_file)
         return self._final_file.path if self._final_file is not None else Path("")
