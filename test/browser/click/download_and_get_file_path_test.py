@@ -23,7 +23,9 @@ def test_click_download_and_get_file_path(tmpdir: Path) -> None:
     with Browser(browser_settings) as browser:
         reset_to_not_timed_out(browser)
         browser.open.url(internal_url.DOWNLOAD)
-        file_path = browser.click.download_and_get_file_path(DONWLOAD_BUTTON_XPATH)
+        file_path = browser.click.download_and_get_file_path(
+            DONWLOAD_BUTTON_XPATH, idle_download_timeout=download_page.DOWNLOAD_TIMEOUT
+        )
         assert os.path.exists(file_path) is True
         assert os.path.isfile(file_path) is True
         assert file_path.name == download_page.EXPECTED_FILE_NAME

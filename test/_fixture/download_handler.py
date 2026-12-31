@@ -1,4 +1,7 @@
-from browserist import Browser, factory
+from types import SimpleNamespace
+from typing import Any, cast
+
+from browserist import Browser, BrowserSettings, factory
 from browserist.constant import idle_timeout
 from browserist.model.download.handler import DownloadHandler
 
@@ -24,3 +27,13 @@ def get(
         idle_download_timeout=idle_timeout.VERY_SHORT,
     )
     return ensure_uses_temporary_file_is_set_predictably(download_handler, uses_temporary_file)
+
+
+def get_without_browser(
+    handler_type: type[DownloadHandler], download_dir: str, idle_download_timeout: float
+) -> DownloadHandler:
+    """Get the download handler of any browser type without starting a browser, as the handler only uses the settings of the browser driver."""
+
+    browser_settings = BrowserSettings(headless=True, download_dir=download_dir, check_connection=False)
+    browser_driver = cast(Any, SimpleNamespace(settings=browser_settings))
+    return handler_type(browser_driver, [], idle_download_timeout)

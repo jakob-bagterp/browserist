@@ -12,7 +12,6 @@ __all__ = [
     "terminal",
     "timeout",
     "url",
-    "viewport",
     "window_handle",
     "xpath",
 ]
@@ -31,7 +30,6 @@ from . import (
     terminal,
     timeout,
     url,
-    viewport,
     window_handle,
     xpath,
 )
