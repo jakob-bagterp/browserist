@@ -255,6 +255,9 @@ extra_css:
   - assets/stylesheets/colors.css
   - assets/stylesheets/tables.css
 
+extra_javascript:
+  - assets/javascripts/search-analytics.js
+
 plugins:
   - search:
       lang: en

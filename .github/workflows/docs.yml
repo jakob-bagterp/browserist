@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: uv sync --frozen --group docs
 
+      - name: Add last modified dates to pages for sitemap
+        run: .github/scripts/add_last_modified_dates.sh
+
       - name: Build documentation website with Zensical
         run: uv run zensical build --clean --strict
 
