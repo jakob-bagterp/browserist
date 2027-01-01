@@ -15,6 +15,10 @@ class FirefoxDownloadHandler(DownloadHandler):
     def _temporary_file_extension(self) -> str:
         return ".part"
 
+    @property
+    def _uses_placeholder_file(self) -> bool:
+        return True
+
     def _is_preliminary_temporary_file(self, file_name: str) -> bool:
         return False  # Not supported by Firefox.
 

@@ -1,7 +1,8 @@
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
-from browserist import Browser, BrowserSettings, factory
+from browserist import Browser, BrowserSettings, TimeoutSettings, TimeoutStrategy, factory
 from browserist.constant import idle_timeout
 from browserist.model.download.handler import DownloadHandler
 
@@ -30,10 +31,19 @@ def get(
 
 
 def get_without_browser(
-    handler_type: type[DownloadHandler], download_dir: str, idle_download_timeout: float
+    handler_type: type[DownloadHandler],
+    download_dir: str | Path,
+    download_dir_entries_before_download: list[str] | None = None,
+    timeout_strategy: TimeoutStrategy = TimeoutStrategy.STOP,
+    idle_download_timeout: float = idle_timeout.VERY_SHORT,
 ) -> DownloadHandler:
     """Get the download handler of any browser type without starting a browser, as the handler only uses the settings of the browser driver."""
 
-    browser_settings = BrowserSettings(headless=True, download_dir=download_dir, check_connection=False)
+    browser_settings = BrowserSettings(
+        headless=True,
+        download_dir=download_dir,
+        timeout=TimeoutSettings(strategy=timeout_strategy),
+        check_connection=False,
+    )
     browser_driver = cast(Any, SimpleNamespace(settings=browser_settings))
-    return handler_type(browser_driver, [], idle_download_timeout)
+    return handler_type(browser_driver, download_dir_entries_before_download or [], idle_download_timeout)
