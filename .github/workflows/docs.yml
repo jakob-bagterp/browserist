@@ -10,6 +10,11 @@ permissions:
   pages: write
   id-token: write
 
+# Deploy one push at a time, so an older version can't overwrite a newer one:
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   deploy-docs:
     runs-on: ubuntu-latest
