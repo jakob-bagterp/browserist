@@ -8,7 +8,7 @@ authors = [
 maintainers = [
   { name = "Jakob Bagterp", email = "jakob_bagterp@hotmail.com" }
 ]
-license = { text = "MIT License" }
+license = { text = "Apache License 2.0" }
 readme = "README.md"
 keywords = ["python", "selenium", "browser", "automation"]
 requires-python = ">=3.11"
