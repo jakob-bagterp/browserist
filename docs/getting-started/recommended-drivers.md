@@ -30,13 +30,13 @@ Since Browserist is based on the [Selenium](https://www.selenium.dev) web driver
     <tbody>
         <tr>
             <td>1. Python package</td>
-            <td colspan="3"><a href="../installation/">Browserist</a> web automation extension to Selenium</td>
+            <td colspan="3"><a href="installation.md">Browserist</a> web automation extension to Selenium</td>
         </tr>
         <tr>
             <td>2. Browser</td>
-            <td style="text-align: center;"><a href="../install-browsers-and-drivers/chrome/">Chrome</a></td>
-            <td style="text-align: center;"><a href="../install-browsers-and-drivers/edge/">Edge</a></td>
-            <td style="text-align: center;"><a href="../install-browsers-and-drivers/firefox/">Firefox</a></td>
+            <td style="text-align: center;"><a href="install-browsers-and-drivers/chrome.md">Chrome</a></td>
+            <td style="text-align: center;"><a href="install-browsers-and-drivers/edge.md">Edge</a></td>
+            <td style="text-align: center;"><a href="install-browsers-and-drivers/firefox.md">Firefox</a></td>
         </tr>
         <tr>
             <td>3. Driver</td>
