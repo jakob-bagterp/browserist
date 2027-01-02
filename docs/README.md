@@ -19,6 +19,8 @@ uv sync --frozen --group docs
 ## Build Pipeline
 All build steps and documentation testing are automated using [GitHub Actions](https://github.com/features/actions).
 
+The workflows run `.github/scripts/add_last_modified_dates.sh` before the build to add last modified dates to the sitemap. Don't run it locally, as it changes the Markdown files.
+
 You can find the workflow files in the `/.github/workflows` directory. For example:
 
 * `test_docs.yml`
@@ -43,15 +45,5 @@ uv run zensical build --clean --strict
 To preview the documentation hosted on a local machine, use the following command:
 
 ```bash
-uv run zensical serve
-```
-
-### Troubleshooting
-If you're running a virtual environment with [`venv`](https://docs.python.org/3/library/venv.html) (e.g. created with the command `uv venv`), sometimes the dependencies break for unknown reasons.
-
-After activating the virtual environment with the `source .venv/bin/activate` command, try using the following commands instead:
-
-```bash
-uv run zensical build
 uv run zensical serve
 ```
